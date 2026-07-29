@@ -420,8 +420,6 @@ mpp-vars:
     - dosfstools
     - e2fsprogs
     - efibootmgr
-    - grub2-tools
-    - grub2-tools-minimal
     - openssl
     - policycoreutils
     - python3-iniparse
@@ -445,8 +443,6 @@ mpp-vars:
     - rootfiles
     - systemd-udev
     - dracut-config-generic
-    # TODO-BOOTC: Without this, bootupd fails with "Failed to find /usr/bin/grub2-editenv" in bc-i-b
-    - grub2-tools-minimal
     - lz4
     # TODO: The verify_lib_paths smoke test currently looks at /usr/bin/dev-disk-populate, so always install this, remove later
     - util-linux-automotive

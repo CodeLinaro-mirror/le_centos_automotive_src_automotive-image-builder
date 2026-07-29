@@ -607,7 +607,7 @@ mpp-vars:
           to: tree:///usr/lib/sysusers.d/00-base-users.conf
         - from: input://data-tree/etc/selinux/config
           to: tree:///etc/selinux/config
-        # Suppress grub2 kernel-install hooks during RPM install (see #105).
+        # Set kernel-install layout to UKI
         - mpp-if: use_aboot_like
           then:
             from: input://data-tree/usr/lib/kernel/install.conf

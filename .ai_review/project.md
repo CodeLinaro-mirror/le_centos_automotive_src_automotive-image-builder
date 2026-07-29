@@ -95,7 +95,6 @@ tests/                   # TMT-based integration tests
 ### Common Pitfalls
 - **Container name prefixing** (commit 73328f85): Always use `localhost/` prefix for temporary containers to avoid registry confusion. Reviewers might suggest removing it.
 - **Rootless container workarounds** (commit 3b413030): The `bootc-image-builder-local` path check handles rootless-in-rootless containers. Don't suggest simplifying — it's a real constraint.
-- **grub2-tools-minimal for bootc** (commit 82a85972): Bootc builds need grub2-tools-minimal even though bootc itself doesn't depend on it. Needed for disk image conversion.
 - **Path validation bypasses** — `simple.py` enforces allowed directories (`/etc/`, `/usr/`, `/var/`) and disallows `/usr/local/`. Don't accept PRs that bypass `ValidatedPathOperation` checks.
 - **State machine violations in signing workflow** — extract-for-signing → inject-signed → reseal must happen in order. Can't skip steps or reorder.
 

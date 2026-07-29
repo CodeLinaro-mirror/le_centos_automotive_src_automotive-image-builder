@@ -89,7 +89,6 @@ The parameters for this pre-processor, version "1", look like this:
           "packages": [
             "@core",
             "dracut-config-generic",
-            "grub2-pc",
             "kernel"
           ],
           "excludes": [
