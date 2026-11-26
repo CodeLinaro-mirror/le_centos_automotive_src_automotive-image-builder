@@ -195,7 +195,7 @@ Resolution order: defaults -> data -> distro -> target -> arch -> user manifest 
 - Resource limits (`memory_max`, `memory_high`, `cpu_weight`) translate to systemd cgroup settings
 - AIB selects the QM interface from the resolved host-image RPM version. QM 1.x uses Podman/Quadlet; QM 2.0 uses the native `qm.service` with qmc/crun.
 - QM 1.x writes `qm_automotive_conf`, including `[Unit]`, `[Service]`, and `[Container]` settings, to `/usr/share/containers/systemd/qm.container.d/10-automotive.conf`. QM 2.0 writes the service-only `qm2_automotive_conf` to `/usr/lib/systemd/system/qm.service.d/10-automotive.conf` and uses JSON in `/usr/share/qm/qmc.conf.d/` for container settings. QM Wayland installs `qm-oci-hooks` on the host for either version. Application containers inside QM still use Podman and Quadlets.
-- Legacy QM supports writable package-mode roots and digest boot checks. QM 2.0 retains the native launcher's read-only root and omits QM digest checks. When policy requests a digest, `auto-boot-check` is included before resolving the QM version, but is enabled only for legacy QM or static-IP checks.
+- Both QM versions honor `qm_writable`, which defaults to true in package mode and false in bootc mode. QM 2.0 writes the inverse as the JSON `read-only` setting in `/usr/share/qm/qmc.conf.d/10-automotive.conf`. Digest boot checks apply only to legacy QM. When policy requests a digest, `auto-boot-check` is included before resolving the QM version, but is enabled only for legacy QM or static-IP checks.
 
 See `examples/qm.aib.yml` for usage and `tests/tests/memory-limit-cpu-weight/` for resource limit validation.
 

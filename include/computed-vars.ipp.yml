@@ -1216,6 +1216,8 @@ mpp-vars:
   extra_tree_content_qm2:
     - from: input://extra-tree/qm-automotive.conf
       to: tree:///usr/lib/systemd/system/qm.service.d/10-automotive.conf
+    - from: input://extra-tree/qm-container.conf
+      to: tree:///usr/share/qm/qmc.conf.d/10-automotive.conf
     - mpp-if: qm_wayland_enable
       then:
         from: input://extra-tree/wayland-extra-devices.conf

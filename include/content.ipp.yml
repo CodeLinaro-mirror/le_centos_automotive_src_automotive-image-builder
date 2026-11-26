@@ -249,6 +249,9 @@ mpp-vars:
       MemoryMax={ qm_memory_max }
       MemoryHigh={ qm_memory_high }
       CPUWeight={ qm_cpu_weight }
+  qm2_container_conf:
+    read-only:
+      mpp-eval: not qm_writable
   systemd_system_conf:
     mpp-format-string: |
       [Manager]
@@ -1360,6 +1363,23 @@ pipelines:
             - from:
                 mpp-format-string: input://inlinefile/{embedded['qm_automotive_conf']}
               to: tree:///qm-automotive.conf
+
+      - mpp-if: use_qm2()
+        then:
+          type: org.osbuild.copy
+          inputs:
+            inlinefile:
+              type: org.osbuild.files
+              origin: org.osbuild.source
+              mpp-embed:
+                id: qm2_container_conf
+                text:
+                  mpp-eval: _json.dumps(qm2_container_conf, indent=2)
+          options:
+            paths:
+              - from:
+                  mpp-format-string: input://inlinefile/{embedded['qm2_container_conf']}
+                to: tree:///qm-container.conf
 
       - type: org.osbuild.copy
         inputs:
