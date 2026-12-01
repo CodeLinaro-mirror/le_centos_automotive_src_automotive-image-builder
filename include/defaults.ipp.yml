@@ -57,6 +57,8 @@ mpp-vars:
   # Allowlist => Remove all modules except the listed and their dependencies
   # Note: This defaults to null for disabled, because empty list means remove all modules
   allowlist_modules: null
+  # Hash algorithm used when signing the kernel modules.
+  hashalg_modules: sha512
 
   denylist_rpms: []
 
