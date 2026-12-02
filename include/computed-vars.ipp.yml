@@ -1253,6 +1253,7 @@ mpp-vars:
 
   bootc_mode_rpms:
     - bootc
+    - sudo # Temporary hack, needed for tmt, as it looks for bootc booted systems with "sudo bootc"
     - rpm
     - bubblewrap # Needed for ostree
     - mpp-if: use_ostree
