@@ -258,6 +258,7 @@ trigger-pipeline:
   stage: test
   variables:
     BUILD_BRANCH: AutoSD-10
+    NIGHTLY_COMPOSE: "https://autosd.sig.centos.org/${BUILD_BRANCH}/nightly"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
@@ -267,6 +268,8 @@ trigger-pipeline:
         - automotive-image-builder
         - mpp/aib-osbuild-mpp
         - files/*
+      variables:
+        BASE_URL: "${NIGHTLY_COMPOSE}"
     - when: never
 
 .prepare-aws-setup: &prepare-aws-setup
