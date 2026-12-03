@@ -832,6 +832,8 @@ mpp-vars:
             options:
               key: input://tree/kernel.key
               x509: input://tree/kernel.x509
+              hashalg:
+                mpp-eval: hashalg_modules
         - mpp-if: sign_kernel_modules
           then:
             type: org.osbuild-auto.kernel.add-cert
