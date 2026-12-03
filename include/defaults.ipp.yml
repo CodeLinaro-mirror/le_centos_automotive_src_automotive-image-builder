@@ -208,6 +208,7 @@ mpp-vars:
   use_autoinit_root: false
   # Drivers to explicitly load without udev when using dracut-autoinit.
   autoinit_load_modules: []
+  autoinit_track_open: false
   aboot_partlabel: system_a
   qm_varpart_label: qm_var
   vbmeta_partlabel: vbmeta_a
