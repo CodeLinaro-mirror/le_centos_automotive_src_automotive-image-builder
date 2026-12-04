@@ -7,7 +7,6 @@ mpp-vars:
     - tuned
     - cloud-init
     - cloud-utils-growpart
-    - fdisk
     - NetworkManager-cloud-setup
     - rsync
     - qemu-guest-agent

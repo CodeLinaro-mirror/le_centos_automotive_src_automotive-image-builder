@@ -5,7 +5,6 @@ mpp-vars:
     - WALinuxAgent
     - cloud-init
     - cloud-utils-growpart
-    - fdisk
     - hyperv-daemons
   initrd_modules:
     mpp-join:
