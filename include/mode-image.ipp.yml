@@ -264,6 +264,7 @@ pipelines:
                           + (['--nmstate-file', '/etc/main-initrd.nmstate'] if use_static_ip else [])
                           + (['--repart'] if use_repart else [])
                           + (['--growfs'] if grow_rootfs else [])
+                          + (['--track-open'] if autoinit_track_open else [])
                           + [f'/usr/lib/modules/{_kernel_subdir()}',
                              f'/run/osbuild/tree/usr/lib/modules/{_kernel_subdir()}/initramfs.img']
                       )
