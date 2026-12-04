@@ -808,8 +808,7 @@ pipelines:
               origin: org.osbuild.source
               mpp-embed:
                 id: ukibootctl_init
-                text:
-                  mpp-eval: "'X'*512"
+                path: $_basedir/files/ukibootctl_init.bin
           options:
             paths:
               - from:
