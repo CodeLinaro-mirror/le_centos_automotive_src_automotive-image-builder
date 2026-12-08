@@ -15,7 +15,7 @@ mpp-vars:
   version: "unversioned"
 
   # Compute these from image mode early as they are needed early
-  bootc_backend: ostree
+  bootc_backend: composefs
   _check_bootc_backend:
     mpp-eval: "_validate_enum(bootc_backend, 'bootc_backend', ['ostree', 'composefs'])"
   use_bootc:

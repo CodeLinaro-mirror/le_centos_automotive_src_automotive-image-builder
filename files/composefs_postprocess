@@ -192,6 +192,7 @@ def prepare_layout(root):
         ("root", "var/roothome"),
         ("home", "var/home"),
         ("mnt", "var/mnt"),
+        ("usr/local", "var/usrlocal"),
     ):
         relocate_directory(root, source, destination)
 

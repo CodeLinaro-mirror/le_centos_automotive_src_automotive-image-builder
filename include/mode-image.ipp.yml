@@ -139,6 +139,36 @@ pipelines:
                 - mpp-if: use_qm
                   then: qm-host-env-container-rootless.service
         - mpp-eval: image_extra_stages
+        # tmt's bootc plugin requires a DNF builder even when no packages need
+        # installing. Answer its version probe without pulling in DNF.
+        # TODO: Remove once https://github.com/teemtee/tmt/pull/5421 is available
+        - mpp-if: "use_bootc and not {'dnf', 'dnf4', 'dnf5'}.intersection(rpms['rootfs'])"
+          then:
+            - type: org.osbuild.copy
+              inputs:
+                inlinefile:
+                  type: org.osbuild.files
+                  origin: org.osbuild.source
+                  mpp-embed:
+                    id: tmt-dnf-shim
+                    text: |
+                      #!/bin/sh
+                      if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then
+                          echo "dnf (tmt probe shim)"
+                          exit 0
+                      fi
+                      echo "dnf: package management is unavailable in this image" >&2
+                      exit 1
+              options:
+                paths:
+                  - from:
+                      mpp-format-string: input://inlinefile/{embedded['tmt-dnf-shim']}
+                    to: tree:///usr/bin/dnf
+            - type: org.osbuild.chmod
+              options:
+                items:
+                  /usr/bin/dnf:
+                    mode: "0755"
         - - type: org.osbuild.selinux
             options:
               file_contexts:
