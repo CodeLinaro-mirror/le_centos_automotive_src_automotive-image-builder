@@ -13,9 +13,9 @@ mpp-vars:
   _use_autoinit:
     mpp-eval: use_initrd == 'autoinit' and is_autoinit_supported
   _check_autoinit_backend:
-    mpp-if: _use_autoinit and not use_bootc_composefs
+    mpp-if: _use_autoinit and use_bootc and not use_bootc_composefs
     then:
-      mpp-eval: _error('use_initrd=autoinit requires bootc image mode and bootc_backend=composefs')
+      mpp-eval: _error('use_initrd=autoinit with bootc requires bootc_backend=composefs')
   _check_bootc_composefs_sealed:
     mpp-if: use_bootc_composefs and not use_composefs_signed
     then:
