@@ -59,9 +59,11 @@ crossref-job:
 
 ai-review:
   stage: pre
-  image: registry.gitlab.com/redhat/edge/ci-cd/ai-code-review:latest
+  image: registry.gitlab.com/aitoolbox/ai-code-review-ng:latest
   variables:
-    AI_API_KEY: $GEMINI_API_KEY
+    AI_API_KEY: $ENMAAS_API_TOKEN
+    MODELS_FILE: $MODELS_FILE_CONTENT
+    AI_MODEL: $ENMAAS_AI_MODEL
   script:
     - ai-code-review --post
   rules:
