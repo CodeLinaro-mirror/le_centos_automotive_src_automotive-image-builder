@@ -431,7 +431,7 @@ pipelines:
             - from:
                 mpp-format-string: input://inlinefile4/{embedded['sysusers']}
               to: tree:///usr/lib/sysusers.d/00-base-users.conf
-            # Suppress grub2 kernel-install hooks during RPM install (see #105).
+            # Set kernel-install layout to UKI
             - from:
                 mpp-format-string: input://inlinefile5/{embedded['kernel-install.conf']}
               to: tree:///usr/lib/kernel/install.conf
