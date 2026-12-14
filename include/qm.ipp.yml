@@ -172,12 +172,15 @@ pipelines:
               - name:build
         options:
           paths:
-            - from: input://tree/usr/share/qm/contexts
+            - from:
+                mpp-format-string: input://tree/usr/share/{qm_name()}/contexts
               to: tree:///usr/share/containers/selinux/
-            - from: input://tree/usr/share/qm/file_contexts
+            - from:
+                mpp-format-string: input://tree/usr/share/{qm_name()}/file_contexts
               to:
                 mpp-format-string: tree:///etc/selinux/{selinux_policy}/contexts/files/
-            - from: input://tree/usr/share/qm/containers.conf
+            - from:
+                mpp-format-string: input://tree/usr/share/{qm_name()}/containers.conf
               to:
                 mpp-format-string: "tree://{containers_configdir}/containers.conf"
 

@@ -85,4 +85,4 @@ def test_ostree_mountpoint_rule_also_initializes_fresh_filesystem_root(tmp_path)
     source = write(tmp_path, f"usr/lib/tmpfiles.d/{ostree.AUTOVAR}", rule)
     ostree.split_autovar(tmp_path)
     assert source.read_text() == rule
-    assert (tmp_path / shared.QM_VAR_TMPFILES).read_text() == rule
+    assert (tmp_path / shared.QM_VAR_TMPFILES.format(name="qm")).read_text() == rule

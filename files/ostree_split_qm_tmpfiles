@@ -18,10 +18,13 @@ AUTOVAR = "rpm-ostree-1-autovar.conf"
 def split_autovar(root):
     source = resolve_in_root(root, f"usr/lib/tmpfiles.d/{AUTOVAR}")
     entries = source.read_text(errors="surrogateescape").splitlines(keepends=True)
-    host, qm = split_qm_tmpfiles(entries)
+    name = "qmc" if resolve_in_root(root, "usr/lib/qmc/rootfs").is_dir() else "qm"
+    host, qm = split_qm_tmpfiles(entries, name)
     if not qm:
         return
-    destination = resolve_in_root(root, QM_VAR_TMPFILES, follow_final=False)
+    destination = resolve_in_root(
+        root, QM_VAR_TMPFILES.format(name=name), follow_final=False
+    )
     if host == entries and destination.is_file():
         return  # Already split; the host still contains the mountpoint rule.
     destination.parent.mkdir(parents=True, exist_ok=True)

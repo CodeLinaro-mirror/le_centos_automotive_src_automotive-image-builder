@@ -162,10 +162,16 @@ def var_tmpfiles(root):
 def write_var_tmpfiles(root):
     output = resolve_in_root(root, f"usr/lib/tmpfiles.d/{AUTOVAR}", follow_final=False)
     entries = var_tmpfiles(root)
-    qm_root = resolve_in_root(root, "usr/lib/qm/rootfs")
-    if qm_root.is_dir():
-        entries, qm_entries = split_qm_tmpfiles(entries)
-        qm_output = resolve_in_root(root, QM_VAR_TMPFILES, follow_final=False)
+    for name in ("qmc", "qm"):
+        if resolve_in_root(root, f"usr/lib/{name}/rootfs").is_dir():
+            break
+    else:
+        name = None
+    if name:
+        entries, qm_entries = split_qm_tmpfiles(entries, name)
+        qm_output = resolve_in_root(
+            root, QM_VAR_TMPFILES.format(name=name), follow_final=False
+        )
         qm_output.parent.mkdir(parents=True, exist_ok=True)
         ensure_file_contents(
             qm_output,
