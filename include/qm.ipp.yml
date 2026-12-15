@@ -100,7 +100,6 @@ pipelines:
                     - procps-ng
                   - mpp-if: qm_wayland_enable
                     then:
-                      - qm-oci-hooks
                       - qm-wayland
 
       - type: org.osbuild.copy
