@@ -2,8 +2,7 @@
 # Needs eeprom firmware later than 2020-09-14 (for GPT support)
 version: '2'
 mpp-vars:
-  use_initrd:
-    mpp-eval: "'autoinit' if use_bootc else 'dracut-autoinit'"
+  use_initrd: autoinit
   target_supported_arches:
     - aarch64
   grow_rootfs: true
