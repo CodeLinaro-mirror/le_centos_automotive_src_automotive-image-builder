@@ -10,7 +10,7 @@ mpp-vars:
   skip_root_on_cmdline: true # This uses ABL bootloader which appends root= cmdline
   use_efi_runtime: false
   use_initrd:
-    mpp-eval: "'autoinit' if use_bootc_composefs else 'dracut-autoinit'"
+    mpp-eval: "'autoinit' if use_bootc else 'dracut-autoinit'"
   use_autoinit_root: true
   consoles: "ttyMSM0,115200,n8"
   aboot_pagesize: 4096

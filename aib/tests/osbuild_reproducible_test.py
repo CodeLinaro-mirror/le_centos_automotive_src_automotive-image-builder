@@ -92,7 +92,6 @@ class CreateManifestReproducibleTest(unittest.TestCase):
             policy=None,
             simple_manifest=None,
             target="qemu",
-            ostree_repo=None,
             define=[],
             define_file=[],
             extend_define=[],

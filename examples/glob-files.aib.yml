@@ -67,7 +67,6 @@ auth:
 #│   ├── exports.py
 #│   ├── __init__.py
 #│   ├── main.py
-#│   ├── ostree.py
 #│   ├── runner.py
 #│   ├── simple.py
 #│   ├── tests
@@ -76,7 +75,6 @@ auth:
 #│   │   ├── exports_test.py
 #│   │   ├── __init__.py
 #│   │   ├── manifest_test.py
-#│   │   ├── ostree_test.py
 #│   │   ├── runner_test.py
 #│   │   ├── simple_test.py
 #│   │   ├── utils_test.py
@@ -92,13 +90,11 @@ auth:
 #│   ├── exports.py
 #│   ├── __init__.py
 #│   ├── main.py
-#│   ├── ostree.py
 #│   ├── __pycache__
 #│   │   ├── exceptions.cpython-313.pyc
 #│   │   ├── exports.cpython-313.pyc
 #│   │   ├── __init__.cpython-313.pyc
 #│   │   ├── main.cpython-313.pyc
-#│   │   ├── ostree.cpython-313.pyc
 #│   │   ├── runner.cpython-313.pyc
 #│   │   ├── simple.cpython-313.pyc
 #│   │   ├── utils.cpython-313.pyc
@@ -113,14 +109,12 @@ auth:
 #│   │   ├── exports_test.py
 #│   │   ├── __init__.py
 #│   │   ├── manifest_test.py
-#│   │   ├── ostree_test.py
 #│   │   ├── __pycache__
 #│   │   │   ├── builder_options_test.cpython-313-pytest-8.4.1.pyc
 #│   │   │   ├── exceptions_test.cpython-313-pytest-8.4.1.pyc
 #│   │   │   ├── exports_test.cpython-313-pytest-8.4.1.pyc
 #│   │   │   ├── __init__.cpython-313.pyc
 #│   │   │   ├── manifest_test.cpython-313-pytest-8.4.1.pyc
-#│   │   │   ├── ostree_test.cpython-313-pytest-8.4.1.pyc
 #│   │   │   ├── runner_test.cpython-313-pytest-8.4.1.pyc
 #│   │   │   ├── simple_test.cpython-313.pyc
 #│   │   │   ├── simple_test.cpython-313-pytest-8.3.4.pyc

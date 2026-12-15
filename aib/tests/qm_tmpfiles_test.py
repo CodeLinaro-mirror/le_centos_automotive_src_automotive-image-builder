@@ -23,8 +23,7 @@ def load_script(name):
     return module
 
 
-ostree = load_script("ostree_split_qm_tmpfiles")
-shared = sys.modules["aib_postprocess"]
+shared = load_script("aib_postprocess.py")
 
 
 def write(root, path, contents):
@@ -66,23 +65,3 @@ def test_user_namespace_owners_remain_in_host_namespace():
         [host],
         entries,
     )
-
-
-def test_ostree_without_qm_rules_leaves_source_unchanged(tmp_path):
-    source = write(
-        tmp_path,
-        f"usr/lib/tmpfiles.d/{ostree.AUTOVAR}",
-        "d /var/host 0755 root root - -\n",
-    )
-    original_mtime = source.stat().st_mtime_ns
-    ostree.split_autovar(tmp_path)
-    assert source.stat().st_mtime_ns == original_mtime
-    assert not (tmp_path / "usr/lib/qm").exists()
-
-
-def test_ostree_mountpoint_rule_also_initializes_fresh_filesystem_root(tmp_path):
-    rule = "d /var/qm 0755 qm_root qm_root - -\n"
-    source = write(tmp_path, f"usr/lib/tmpfiles.d/{ostree.AUTOVAR}", rule)
-    ostree.split_autovar(tmp_path)
-    assert source.read_text() == rule
-    assert (tmp_path / shared.QM_VAR_TMPFILES.format(name="qm")).read_text() == rule

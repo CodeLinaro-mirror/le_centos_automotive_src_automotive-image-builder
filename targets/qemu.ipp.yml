@@ -2,7 +2,7 @@
 version: '2'
 mpp-vars:
   use_initrd:
-    mpp-eval: "'autoinit' if use_bootc_composefs else 'dracut-autoinit'"
+    mpp-eval: "'autoinit' if use_bootc else 'dracut-autoinit'"
   static_ip_iface: "enp0s2"
   static_ip_modules:
     - "virtio_net"

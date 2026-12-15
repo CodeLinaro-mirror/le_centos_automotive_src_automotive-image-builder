@@ -77,9 +77,9 @@ mpp-vars:
       lambda data, lookup:  next((v for k, v in data.items() if _re.fullmatch(k, lookup)), next(reversed(data.values())))
 
   # Easy lookup of global variables with a default, allowing us to write
-  #     mpp-eval: _with_default(use_ostree).sign_kernel_modules
+  #     mpp-eval: _with_default(use_bootc).sign_kernel_modules
   # instead of the quote-heavy, and less readable:
-  #     mpp-eval: "locals().get('sign_kernel_modules', use_ostree)"
+  #     mpp-eval: "locals().get('sign_kernel_modules', use_bootc)"
   #  _var is the common "default is None" case:
   #     _var.aboot_partition_b != None    # was it set?
   _WithDefault:
@@ -123,8 +123,6 @@ pipelines:
       path: targets/$target.ipp.yml
   - mpp-import-pipelines:
       path: arch-$arch.ipp.yml
-  - mpp-import-pipelines:
-      path: defaults-computed.ipp.yml
 
   # At this point, the per arch/target/distro defaults are computed and are available
   # to the user supplied manifest to look at and override.

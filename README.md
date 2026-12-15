@@ -207,7 +207,7 @@ $ aib build --reproducible my-image.aib.yml example:latest
 ```
 
 In this mode the UUID is derived deterministically from a hash of the manifest
-and the build parameters (arch, distro, target, defines, local repo, ostree refs).
+and the build parameters (arch, distro, target, defines, local repo).
 Note that it identifies the *build configuration*, not the image content — if the
 package repos change you get the same UUID but a different image.
 

@@ -17,14 +17,8 @@ echo_log "Build completed, output: $TAR_FILE"
 echo_log "Extracting $TAR_FILE..."
 tar xvf "$TAR_FILE" --no-same-owner --no-same-permissions
 
-# Native bootc keeps accounts in /etc instead of splitting them for OSTree.
-if test -f ./usr/lib/composefs/setup-root-conf.toml; then
-    PASSWD_PATH="./etc/passwd"
-    GROUP_PATH="./etc/group"
-else
-    PASSWD_PATH="./usr/lib/passwd"
-    GROUP_PATH="./usr/lib/group"
-fi
+PASSWD_PATH="./etc/passwd"
+GROUP_PATH="./etc/group"
 SHADOW_PATH="./etc/shadow"
 EXPECTED_HASH='$6$xoLqEUz0cGGJRx01$H3H/bFm0myJPULNMtbSsOFd/2BnHqHkMD92Sfxd.EKM9hXTWSmELG8cf205l6dktomuTcgKGGtGDgtvHVXSWU.'
 

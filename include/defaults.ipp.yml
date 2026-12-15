@@ -4,35 +4,21 @@ version: '2'
 # variables.  Before this is loaded only the basic variables passed
 # from a-i-b are guaranteed to exists: name, arch, distro_name,
 # image_mode, target After this loads the per-arch, and per-target
-# includes are loaded which can override these. Then the defaults-computed
-# file is included that can change the defaults based on thse, and
-# only then is the variables for the user supplied manifest evaluated.
+# includes are loaded which can override these. Only then are the
+# variables for the user supplied manifest evaluated.
 
 mpp-vars:
   # Value of RELEASE in /etc/build-info
   release_name: ""
-  # Value of IMAGE_VERSION in /etc/build-info and ostree version
+  # Value of IMAGE_VERSION in /etc/build-info
   version: "unversioned"
 
   # Compute these from image mode early as they are needed early
-  bootc_backend: composefs
-  _check_bootc_backend:
-    mpp-eval: "_validate_enum(bootc_backend, 'bootc_backend', ['ostree', 'composefs'])"
   use_bootc:
     mpp-eval: image_mode == 'bootc'
-  use_ostree:
-    mpp-eval: use_bootc and bootc_backend == 'ostree'
-  use_bootc_composefs:
-    mpp-eval: use_bootc and bootc_backend == 'composefs'
-  use_ostree_composefs: # Override to use traditional ostree
-    mpp-eval: use_ostree
   _image_mode: # Backwards compat, only package or image
     mpp-eval: '"image" if use_bootc else image_mode'
 
-  # the osname as used by OSTree
-  osname: default
-  ostree_repo_url: http://10.0.2.100/
-  ostree_remote_name: auto-sig
   use_composefs_signed: true
   use_transient_etc: true
 
@@ -416,7 +402,6 @@ mpp-vars:
     - python3-pyyaml
     - python3-mako
     - qemu-img
-    - rpm-ostree
     - selinux-policy-targeted
     - skopeo
     - systemd

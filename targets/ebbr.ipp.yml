@@ -29,7 +29,7 @@ mpp-vars:
     - aarch64
     - x86_64 # TODO: This is used in a test atm, so allow it even if its weird
   use_initrd:
-    mpp-eval: "'autoinit' if use_bootc_composefs else 'dracut-autoinit'"
+    mpp-eval: "'autoinit' if use_bootc else 'dracut-autoinit'"
   # EBBR-compliant boards provide the console via device tree stdout-path,
   # so no hardcoded console= kernel arguments are needed.
   consoles: ''

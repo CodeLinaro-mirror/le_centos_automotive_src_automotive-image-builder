@@ -12,18 +12,14 @@ mpp-vars:
     mpp-eval: use_initrd == 'dracut-autoinit' and is_dracut_autoinit_supported
   _use_autoinit:
     mpp-eval: use_initrd == 'autoinit' and is_autoinit_supported
-  _check_autoinit_backend:
-    mpp-if: _use_autoinit and use_bootc and not use_bootc_composefs
-    then:
-      mpp-eval: _error('use_initrd=autoinit with bootc requires bootc_backend=composefs')
   _check_bootc_composefs_sealed:
-    mpp-if: use_bootc_composefs and not use_composefs_signed
+    mpp-if: use_bootc and not use_composefs_signed
     then:
-      mpp-eval: _error('Sealing cannot be disabled with bootc_backend=composefs (image.sealed=false or use_composefs_signed=false)')
+      mpp-eval: _error('Sealing cannot be disabled for bootc images (image.sealed=false or use_composefs_signed=false)')
   _check_bootc_composefs_boot:
-    mpp-if: use_bootc_composefs and use_boot == 'none'
+    mpp-if: use_bootc and use_boot == 'none'
     then:
-      mpp-eval: _error('bootc_backend=composefs does not support use_boot=none; use aboot or ukiboot')
+      mpp-eval: _error('bootc does not support use_boot=none; use aboot or ukiboot')
 
   # Must stay fixed: changing it changes every reproducible image's UUID.
   _aib_uuid_namespace:
@@ -78,8 +74,6 @@ mpp-vars:
             - source: $qm_wayland_source
               name: $qm_wayland_compositor_name
     else: []
-  ostree_os_version:
-    mpp-eval: _with_default(version).ostree_os_version
 
   # Compute dynamic uuids if requested, but allow override
   _compute_uuid:
@@ -155,14 +149,10 @@ mpp-vars:
 
   use_generate_machine_id:
     mpp-eval: use_bootc and _with_default(use_transient_etc).use_generate_machine_id
-  machineid_path:
-    mpp-eval: "'/sysroot/state/.machine-id' if use_bootc_composefs else '/sysroot/ostree/.machine-id'"
-  machineid_kernel_conditions:
-    mpp-if: use_bootc_composefs
-    then: |
-      ConditionKernelCommandLine=|composefs
-      ConditionKernelCommandLine=|composefs.digest
-    else: ConditionKernelCommandLine=ostree
+  machineid_path: /sysroot/state/.machine-id
+  machineid_kernel_conditions: |
+    ConditionKernelCommandLine=|composefs
+    ConditionKernelCommandLine=|composefs.digest
 
   # Enable as needed
   use_abootpart:
@@ -177,7 +167,7 @@ mpp-vars:
     mpp-eval: _with_default(use_ukiboot).use_efipart
   # With the bootc composefs backend, /boot is the normal /boot/efi ESP mount
   use_boot_efi_at_boot:
-    mpp-eval: use_bootc_composefs
+    mpp-eval: use_bootc
   boot_efi_mount_name:
     mpp-eval: "'boot-efi.mount' if not use_boot_efi_at_boot else 'boot.mount'"
   boot_efi_mount_path:
@@ -320,24 +310,14 @@ mpp-vars:
     mpp-eval: |
       "aboot-" + _kernel_subdir + ".img"
   _boot_aboot_img:
-    mpp-if: use_ostree
-    then:
-      mpp-eval: |
-        _kernel_dir + "/aboot.img"
-    else:
-      mpp-eval: |
-        "/boot/" + _aboot_img
+    mpp-eval: |
+      "/boot/" + _aboot_img
   _vbmeta_img:
     mpp-eval: |
       "vbmeta-" + _kernel_subdir + ".img"
   _boot_vbmeta_img:
-    mpp-if: use_ostree
-    then:
-      mpp-eval: |
-        _kernel_dir + "/vbmeta.img"
-    else:
-      mpp-eval: |
-        "/boot/" + _vbmeta_img
+    mpp-eval: |
+      "/boot/" + _vbmeta_img
   systemd_timeout:
     mpp-eval: "'180s' if use_debug_build else systemd_timeout"
   coredump_storage:
@@ -363,7 +343,7 @@ mpp-vars:
             then: nmstate
           - mpp-if: use_generate_machine_id
             then: aib-machine-id
-          - mpp-if: use_bootc_composefs
+          - mpp-if: use_bootc
             then: bootc
   dracut_add_modules:
     mpp-join:
@@ -374,12 +354,12 @@ mpp-vars:
           then: nmstate
         - mpp-if: use_generate_machine_id
           then: aib-machine-id
-        - mpp-if: use_bootc_composefs
+        - mpp-if: use_bootc
           then: bootc
   _initrd_modules:
     mpp-join:
       - mpp-eval: initrd_modules
-      - mpp-if: use_ostree_composefs or use_bootc_composefs
+      - mpp-if: use_bootc
         then:
           - erofs
           - overlay
@@ -423,10 +403,6 @@ mpp-vars:
     mpp-join:
       - mpp-eval: extra_image_copy
       - mpp-eval: locals().get('extra_image_copy_' + _image_mode, [])
-      - - mpp-if: use_ostree and _use_separate_var
-          then:
-            from: input://tree/ostree/deploy/$osname/var/
-            to: mount://root/var/
   dracut_install:
     mpp-join:
       - mpp-eval: dracut_install
@@ -443,8 +419,6 @@ mpp-vars:
   kernel_opts:
     mpp-join:
       - - rw
-        - mpp-if: use_ostree and use_aboot_like
-          then: ostree=true
         - loglevel=$kernel_loglevel
         - mpp-if: not use_efi_runtime
           then: efi=noruntime
@@ -603,8 +577,7 @@ mpp-vars:
     mpp-if: _use_dracut_autoinit
     then: mount-sysroot.service
     else: sysroot.mount
-  root_setup_unit:
-    mpp-eval: "'bootc-root-setup.service' if use_bootc_composefs else 'ostree-prepare-root.service'"
+  root_setup_unit: bootc-root-setup.service
   qm_importfile:
     mpp-if: use_qm
     then: "qm"
@@ -934,7 +907,7 @@ mpp-vars:
         - path: /usr/lib/systemd/system.conf.d
           parents: true
           exist_ok: true
-        - mpp-if: use_ostree or use_bootc_composefs
+        - mpp-if: use_bootc
           then:
             path: /usr/lib/systemd/system/systemd-random-seed.service.d
             parents: true
@@ -944,7 +917,7 @@ mpp-vars:
             path: /sysroot
             mode: 0755
             exist_ok: true
-        - mpp-if: use_bootc_composefs
+        - mpp-if: use_bootc
           then:
             path: /usr/lib/composefs
             parents: true
@@ -1086,11 +1059,7 @@ mpp-vars:
             from: input://extra-tree/wayland-compositor.conf
             to:
               mpp-eval: "_Lazy(lambda: f'tree:///etc/{qm_name()}/containers/systemd/wayland-compositor.container.d/10-wayland-image.conf')"
-        - mpp-if: use_ostree
-          then:
-            from: input://extra-tree/ostree_prepare_root.conf
-            to: tree:///usr/lib/ostree/prepare-root.conf
-        - mpp-if: use_bootc_composefs
+        - mpp-if: use_bootc
           then:
             from: input://extra-tree/setup-root-conf.toml
             to: tree:///usr/lib/composefs/setup-root-conf.toml
@@ -1139,7 +1108,7 @@ mpp-vars:
             from: input://extra-tree/qm-var-tmpfiles.service
             to:
               mpp-eval: "_Lazy(lambda: f'tree:///usr/lib/systemd/system/{qm_name()}-var-tmpfiles.service')"
-        - mpp-if: use_ostree or use_bootc_composefs
+        - mpp-if: use_bootc
           then:
             from: input://extra-tree/random-seed.dropin
             to: tree:///usr/lib/systemd/system/systemd-random-seed.service.d/10-automotive.conf
@@ -1245,9 +1214,6 @@ mpp-vars:
     - bootc
     - sudo # Temporary hack, needed for tmt, as it looks for bootc booted systems with "sudo bootc"
     - rpm
-    - bubblewrap # Needed for ostree
-    - mpp-if: use_ostree
-      then: nss-altfiles
     - skopeo  # Needed for upgrading from an OCI remove image
     - mpp-if: use_bootc and use_ukiboot
       then: bootupd

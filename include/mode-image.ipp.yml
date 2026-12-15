@@ -9,16 +9,6 @@ mpp-vars:
     mpp-format-string: /dev/disk/by-partuuid/$ukibootctl_dos_id-{ukibootctl_dos_partnum:02d}
 
 pipelines:
-  - name: build-keys
-    build: name:build
-    stages:
-      - mpp-if: use_ostree_composefs
-        then:
-          type: org.osbuild.ostree.genkey
-          options:
-            publickey: /build-key.pub
-            secretkey: /build-key
-
   - name: bootc-tree
     build: name:build
     stages:
@@ -93,20 +83,6 @@ pipelines:
                     mpp-if: root_ssh_keys
                     then:
                       mpp-eval: root_ssh_keys
-          - mpp-if: use_ostree_composefs
-            then:
-              type: org.osbuild.copy
-              inputs:
-                tree:
-                  type: org.osbuild.tree
-                  origin: org.osbuild.pipeline
-                  references:
-                    - name:build-keys
-              options:
-                paths:
-                  - from: input://tree/build-key.pub
-                    to: tree:///etc/ostree/initramfs-root-binding.key
-
           - mpp-if: use_ukiboot and partition_label == 'dos'
             then:
               type: org.osbuild.systemd.unit
@@ -328,122 +304,6 @@ pipelines:
                     to:
                       mpp-format-string: tree://{_boot_vbmeta_img()}
 
-  - name: ostree-tree
-    build: name:build
-    stages:
-      mpp-join:
-        - - type: org.osbuild.copy
-            inputs:
-              tree:
-                type: org.osbuild.tree
-                origin: org.osbuild.pipeline
-                references:
-                  - name:bootc-tree
-            options:
-              paths:
-                - from: input://tree/
-                  to: tree:///
-          - type: org.osbuild.lorax-script
-            options:
-              path: auto/runcmd
-              product:
-                name: "/usr/bin/ostree_postprocess /run/osbuild/tree"
-          - type: org.osbuild.ostree.preptree
-            options:
-              etc_group_members:
-                - wheel
-                - docker
-          - mpp-if: use_qm
-            then:
-              type: org.osbuild.lorax-script
-              options:
-                path: auto/runcmd
-                product:
-                  name: "/usr/bin/ostree_split_qm_tmpfiles /run/osbuild/tree"
-          - mpp-if: use_bootc and use_ukiboot
-            then:
-              type: org.osbuild.bootupd.gen-metadata
-          - mpp-if: use_ostree
-            then:
-              type: org.osbuild.lorax-script
-              options:
-                path: auto/symlink
-                product: # Backwards compat symlink for aboot.cfg in /etc
-                  name: "../../etc/aboot.cfg /usr/lib/ostree-boot/aboot.cfg"
-          # Call aboot-update after prep-tree, because that is where the initrd is built
-          - mpp-if: use_aboot_like
-            then:
-              type: org.osbuild-auto.aboot.update
-              options:
-                preptree: true
-                kernel:
-                  mpp-eval: _kernel_subdir()
-          # Create an empty vbmeta.img so that we have something to replace which is
-          # written to vbmeta_a partition in bootc-to-image-builder
-          - mpp-if: use_aboot
-            then:
-              type: org.osbuild.copy
-              inputs:
-                extra-tree:
-                  type: org.osbuild.tree
-                  origin: org.osbuild.pipeline
-                  references:
-                    - name:extra-tree-content
-              options:
-                paths:
-                  - from: input://extra-tree/empty_vbmeta
-                    to:
-                      mpp-format-string: tree://{_boot_vbmeta_img()}
-
-  - name: ostree-commit
-    build: name:build
-    stages:
-      - type: org.osbuild.ostree.init
-        options:
-          path: /repo
-      - type: org.osbuild.ostree.commit
-        inputs:
-          tree:
-            type: org.osbuild.tree
-            origin: org.osbuild.pipeline
-            references:
-              - name:ostree-tree
-        options:
-          ref:
-            mpp-eval: ostree_ref
-          os_version:
-            mpp-eval: ostree_os_version
-          parent:
-            mpp-if: ostree_ref in _with_default({}).ostree_parent_refs
-            then:
-              mpp-eval: ostree_parent_refs[ostree_ref]
-          selinux-label-version:
-            mpp-if: use_transient_etc
-            then: 1
-      - mpp-if: use_ostree_composefs
-        then:
-          type: org.osbuild.copy
-          inputs:
-            tree:
-              type: org.osbuild.tree
-              origin: org.osbuild.pipeline
-              references:
-                - name:build-keys
-          options:
-            paths:
-              - from: input://tree/build-key.pub
-                to: tree:///repo/build-key.pub
-              - from: input://tree/build-key
-                to: tree:///repo/build-key
-      - mpp-if: use_ostree_composefs
-        then:
-          type: org.osbuild.ostree.sign
-          options:
-            repo: repo
-            ref:
-              mpp-eval: ostree_ref
-            key: /repo/build-key
-
   - name: bootc-builder-archive
     build: name:build
     stages:
@@ -462,38 +322,22 @@ pipelines:
   - name: bootc-archive
     build: name:build
     stages:
-      - mpp-if: use_bootc_composefs
-        then:
-          type: org.osbuild.oci-archive
-          inputs:
-            base:
-              type: org.osbuild.tree
-              origin: org.osbuild.pipeline
-              references:
-                - name:composefs-tree
-          options:
-            filename: image.oci-archive
-            architecture:
-              mpp-eval: goarch
-            config:
-              Cmd:
-                mpp-eval: container_cmd
-              Labels:
-                containers.bootc: "1"
-        else:
-          type: org.osbuild.ostree.encapsulate
-          inputs:
-            commit:
-              type: org.osbuild.ostree
-              origin: org.osbuild.pipeline
-              references:
-                name:ostree-commit:
-                  ref:
-                    mpp-eval: ostree_ref
-          options:
-            filename: image.oci-archive
-            cmd:
+      - type: org.osbuild.oci-archive
+        inputs:
+          base:
+            type: org.osbuild.tree
+            origin: org.osbuild.pipeline
+            references:
+              - name:composefs-tree
+        options:
+          filename: image.oci-archive
+          architecture:
+            mpp-eval: goarch
+          config:
+            Cmd:
               mpp-eval: container_cmd
+            Labels:
+              containers.bootc: "1"
 
   - name: bootc-tar
     build: name:build
@@ -504,18 +348,13 @@ pipelines:
             type: org.osbuild.tree
             origin: org.osbuild.pipeline
             references:
-              - mpp-if: use_bootc_composefs
-                then: name:composefs-tree
-                else: name:ostree-tree
+              - name:composefs-tree
         options:
           filename: rootfs.tar
-          transform:
-            mpp-if: use_ostree
-            then: 's,^usr/etc,etc,'
           root-node:
             mpp-if: not tar_paths
             then: omit
           paths:
             mpp-if: tar_paths
             then:
-              mpp-eval: '[_re.sub(r"^etc(?=$|/)", "usr/etc", p) for p in tar_paths] if use_ostree else tar_paths'
+              mpp-eval: tar_paths

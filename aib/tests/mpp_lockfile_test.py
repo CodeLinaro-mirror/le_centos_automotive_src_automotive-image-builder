@@ -58,20 +58,16 @@ def new_manifest(mpp_module, lockfile_data=None, lockfile_output=None):
 
 
 @pytest.mark.parametrize(
-    "mode,backend,sealed,boot,error",
+    "mode,sealed,boot,error",
     [
-        ("bootc", "composefs", False, "ukiboot", "Sealing cannot be disabled"),
-        ("bootc", "composefs", True, "none", "does not support use_boot=none"),
-        ("bootc", "composefs", True, "ukiboot", None),
-        ("bootc", "composefs", True, "aboot", None),
-        ("bootc", "ostree", False, "ukiboot", None),
-        ("bootc", "ostree", True, "none", None),
-        ("package", "composefs", False, "none", None),
+        ("bootc", False, "ukiboot", "Sealing cannot be disabled"),
+        ("bootc", True, "none", "does not support use_boot=none"),
+        ("bootc", True, "ukiboot", None),
+        ("bootc", True, "aboot", None),
+        ("package", False, "none", None),
     ],
 )
-def test_bootc_composefs_configuration(
-    mpp_module, capsys, mode, backend, sealed, boot, error
-):
+def test_bootc_composefs_configuration(mpp_module, capsys, mode, sealed, boot, error):
     include = pathlib.Path(__file__).parents[2] / "include"
 
     def variables(filename):
@@ -82,7 +78,7 @@ def test_bootc_composefs_configuration(
     defaults = variables("defaults.ipp.yml")
     checks = variables("computed-vars.ipp.yml")
     config = {key: helpers[key] for key in ("_sys", "_printerr", "_error")}
-    config.update((key, defaults[key]) for key in ("use_bootc", "use_bootc_composefs"))
+    config["use_bootc"] = defaults["use_bootc"]
     config.update(
         (key, value)
         for key, value in checks.items()
@@ -90,7 +86,6 @@ def test_bootc_composefs_configuration(
     )
     overrides = {
         "image_mode": mode,
-        "bootc_backend": backend,
         "use_composefs_signed": sealed,
         "use_boot": boot,
     }

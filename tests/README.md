@@ -41,8 +41,6 @@ dnf install \
     osbuild-auto \
     osbuild-luks2 \
     osbuild-lvm2 \
-    osbuild-ostree \
-    ostree \
     python3-jsonschema \
     python3-pyyaml \
     -y
@@ -257,8 +255,6 @@ packages:
   - osbuild-auto
   - osbuild-luks2
   - osbuild-lvm2
-  - osbuild-ostree
-  - ostree
   - qemu-kvm
   - python3-jsonschema
   - python3-pyyaml

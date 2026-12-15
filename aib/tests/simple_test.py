@@ -771,7 +771,6 @@ class TestManifestLoader(unittest.TestCase):
             "image": {
                 "image_size": "10GB",
                 "hostname": "testhost",
-                "ostree_ref": "rhel/9/x86_64/edge",
                 "selinux_mode": "enforcing",
                 "selinux_policy": "targeted",
                 "selinux_booleans": {"httpd_can_network_connect": True},
@@ -787,7 +786,6 @@ class TestManifestLoader(unittest.TestCase):
         loader = self.load_manifest(manifest)
         self.assertEqual(loader.defines["image_size"], str(10 * 1000 * 1000 * 1000))
         self.assertEqual(loader.defines["hostname"], "testhost")
-        self.assertEqual(loader.defines["ostree_ref"], "rhel/9/x86_64/edge")
         self.assertEqual(loader.defines["selinux_mode"], "enforcing")
         self.assertEqual(loader.defines["selinux_policy"], "targeted")
         self.assertEqual(

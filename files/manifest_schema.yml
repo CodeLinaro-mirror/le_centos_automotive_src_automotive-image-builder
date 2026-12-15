@@ -540,9 +540,6 @@ $defs:
       hostname:
         description: The network hostname
         type: string
-      ostree_ref:
-        description: The name of the ostree ref (defaults to $distro_name/$arch/$target-$name)
-        type: string
       boot_checks:
         description: Configure a list of system boot checks to verify a successful boot.
         type: object
@@ -750,7 +747,7 @@ properties:
     description: The name of the manifest
     type: string
   version:
-    description: The version of the manifest. If set, this is used as the "os version" in the ostree commit and will be available as IMAGE_VERSION in /etc/build-info.
+    description: The version of the manifest. If set, this will be available as IMAGE_VERSION in /etc/build-info.
     type: string
   target:
     description: The (default) hardware target to build for
