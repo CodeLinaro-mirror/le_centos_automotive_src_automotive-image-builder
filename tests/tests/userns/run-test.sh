@@ -29,7 +29,7 @@ assert_idmap_stage() {
     local json_file="$1"
     local stage_selector
     stage_selector=$(_build_stage_selector "org.osbuild.idmap")
-    assert_jq "$json_file" "$stage_selector | .options.items[] | select(.user==\"qm_root\" and .group==\"qm_root\")"
+    assert_jq "$json_file" "$stage_selector | .options.items[] | select((.user==\"qm_root\" or .user==\"qmc_root\") and .group==.user)"
 }
 
 

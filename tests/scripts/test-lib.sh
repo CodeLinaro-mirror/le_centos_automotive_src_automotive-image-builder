@@ -156,6 +156,14 @@ assert_symlink_target() {
     fi
 }
 
+resolve_qm_rootfs_path() {
+    if [ -d usr/lib/qmc/rootfs ]; then
+        echo "usr/lib/qmc/rootfs"
+    else
+        echo "usr/lib/qm/rootfs"
+    fi
+}
+
 resolve_systemd_path() {
     local service_name="$1"
     local section="$2"
@@ -163,7 +171,7 @@ resolve_systemd_path() {
     if [ "$section" = "content" ]; then
         echo "etc/systemd/system/$service_name"
     elif [ "$section" = "qm" ]; then
-        echo "usr/lib/qm/rootfs/etc/systemd/system/$service_name"
+        echo "$(resolve_qm_rootfs_path)/etc/systemd/system/$service_name"
     else
         fatal "Unknown section: $section"
     fi
@@ -226,7 +234,7 @@ resolve_systemd_generator_path() {
     if [ "$section" = "content" ]; then
         echo "etc/systemd/system-generators/$generator_name"
     elif [ "$section" = "qm" ]; then
-        echo "usr/lib/qm/rootfs/etc/systemd/system-generators/$generator_name"
+        echo "$(resolve_qm_rootfs_path)/etc/systemd/system-generators/$generator_name"
     else
         fatal "Unknown section: $section"
     fi

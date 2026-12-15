@@ -599,14 +599,6 @@ $defs:
           - type: integer
             minimum: 1
             maximum: 10000
-      container_checksum:
-        description: Optional container digest(s) that are validated at boot. Multiple digests can be provided as a list; the check passes if any match.
-        oneOf:
-          - type: string
-          - type: array
-            items:
-              type: string
-            minItems: 1
       user_namespaces:
         description: Enable or disable running QM in its own user namespace
         type: boolean

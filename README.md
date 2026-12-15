@@ -229,7 +229,7 @@ to export and compare the manifest without building.
 Automotive Image Builder supports the [QM](https://github.com/containers/qm/tree/main) package for
 isolating quality-managed code in a separate partition. When you enable QM, OSBuild builds two pipelines -
 one for the regular filesystem, and one for the QM partition. In the final image, the QM root
-filesystem is accessible in `/usr/share/qm/rootfs`.
+filesystem is accessible in `/usr/lib/qmc/rootfs`.
 
 Example manifest:
 

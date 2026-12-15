@@ -31,7 +31,7 @@ pipelines:
           - type: org.osbuild.mkdir
             options:
               paths:
-                mpp-eval: extra_tree_dirs
+                mpp-eval: _materialize(extra_tree_dirs)
           - type: org.osbuild.copy
             inputs:
               extra-tree:
@@ -47,13 +47,10 @@ pipelines:
             options:
               paths:
                 mpp-join:
-                  - mpp-eval: extra_tree_content
-                  - mpp-if: use_qm1()
+                  - mpp-eval: _materialize(extra_tree_content)
+                  - mpp-if: use_qm
                     then:
-                      mpp-eval: extra_tree_content_qm1
-                  - mpp-if: use_qm2()
-                    then:
-                      mpp-eval: extra_tree_content_qm2
+                      mpp-eval: _materialize(extra_tree_content_qm)
           - type: org.osbuild.users
             options:
               users:
@@ -83,15 +80,16 @@ pipelines:
           - type: org.osbuild.systemd
             options:
               enabled_services:
-                - mpp-if: use_qm2()
-                  then: qm.service
-                - mpp-if: use_boot_check()
+                - mpp-if: use_qm
+                  then:
+                    mpp-format-string: "{qm_name()}.service"
+                - mpp-if: use_boot_check
                   then: auto-boot-check.service
                 - mpp-if: use_ukiboot
                   then: ukiboot-set-success.service
                 - mpp-if: "containers_transient_store and 'podman' in rpms['rootfs']"
                   then: podman-clean-transient-at-shutdown.service
-        - mpp-eval: image_extra_stages
+        - mpp-eval: _materialize(image_extra_stages)
         - - type: org.osbuild.dracut.conf
             options:
               filename: 90-image.conf
@@ -382,7 +380,8 @@ pipelines:
                   name: $qm_varpart_label
                   type: org.osbuild.ext4
                   source: qm_var
-                  target: /var/qm
+                  target:
+                    mpp-format-string: /var/{qm_name()}
               - mpp-if: use_bootpart
                 then:
                   name: boot

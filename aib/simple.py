@@ -517,11 +517,6 @@ class ManifestLoader:
         self.set_from("qm_memory_high", memory_limit, "high")
 
         self.set_from("qm_cpu_weight", qm, "cpu_weight")
-        container_checksum = qm.get("container_checksum")
-        if container_checksum is not None:
-            if isinstance(container_checksum, str):
-                container_checksum = [container_checksum]
-            self.set("boot_check_qm_digest", container_checksum)
         self.set_from("qm_use_userns", qm, "user_namespaces")
 
     def handle_network(self, network):

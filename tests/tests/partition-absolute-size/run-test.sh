@@ -23,9 +23,11 @@ if ! wait_for_vm_up "$LOGIN_TIMEOUT"; then
     exit 1
 fi
 
+QM_VAR_PATH="$(run_vm_command 'if test -d /var/qmc; then echo /var/qmc; else echo /var/qm; fi')"
+
 # The difference between requested size and real size can be 1%
 assert_block_partition_size /var 524288000 1
-assert_block_partition_size /var/qm 314572800 1
+assert_block_partition_size "$QM_VAR_PATH" 314572800 1
 
 assert_memory_partition_size /tmp 209715200 1
 assert_memory_partition_size /dev/shm 104857600 1

@@ -274,39 +274,21 @@ mpp-vars:
   build_repo_ids:
     mpp-eval: "[r['id'] for r in build_repos if r.get('id')]"
 
-  # The image's QM RPM is only known after depsolve, so defer these flags.
-  use_qm2:
-    mpp-eval: "_Lazy(lambda: use_qm and installed_rpm_version_compare('qm', '2') >= 0)"
-  use_qm1:
-    mpp-eval: "_Lazy(lambda: use_qm and not use_qm2())"
-
-  # Digest checks apply to QM 1.x only. Keep the requested digests available
-  # before depsolve so we can include auto-boot-check in the package set.
-  _boot_check_qm_digest_default:
-    mpp-eval:
-      boot_check_qm_digest_default_per_arch[arch]
-
-  _boot_check_qm_digest:
-    mpp-eval: "[] if not (policy_require_qm_digest and use_qm) else _with_default(_boot_check_qm_digest_default).boot_check_qm_digest"
-
-  need_boot_check:
-    mpp-eval: "_Lazy(lambda: use_static_ip or (use_qm1() and len(_boot_check_qm_digest) > 0))"
-
-  # Available before depsolve; may overestimate if the image uses QM 2.0.
-  need_boot_check_conservative:
-    mpp-eval: "use_static_ip or len(_boot_check_qm_digest) > 0"
-
-  # policy_require_boot_check was added after policy_require_qm_digest, so for backwards compat add as needed
-  policy_require_boot_check:
-    mpp-eval: "policy_require_boot_check or policy_require_qm_digest"
+  # The build pipeline resolves first. Use its QM package name for both
+  # pipelines, which are assumed to install the same QM version.
+  _qm_package_name:
+    mpp-eval: |
+      lambda: (
+        name if _rpm.labelCompare(
+          ('0', rpms['build'][name].evr.split(':')[-1].rsplit('-', 1)[0], ''),
+          ('0', '2', '')) >= 0
+        else _error('QM 1.x is no longer supported; QM 2.0 or later is required')
+      ) if (name := next((name for name in ('qmc', 'qm') if name in rpms['build']), None)) else _error('Neither qm nor qmc was installed in the build pipeline')
+  qm_name:
+    mpp-eval: "_Lazy(lambda: _qm_package_name() if use_qm else None)"
 
   use_boot_check:
-    mpp-eval: "_Lazy(lambda: policy_require_boot_check and need_boot_check())"
-
-  # The package set must be decided before the QM version is known. Include
-  # auto-boot-check when legacy QM might need it; enable it only when needed.
-  _boot_check_requested:
-    mpp-eval: "policy_require_boot_check and need_boot_check_conservative"
+    mpp-eval: policy_require_boot_check and use_static_ip
 
   kernel_devel_rpm:
     mpp-eval: kernel_package + "-devel" if not kernel_version else kernel_package + "-devel-" + kernel_version
@@ -647,7 +629,8 @@ mpp-vars:
         - mpp-if: _use_separate_var
           then: var.mount
         - mpp-if: _qm_use_separate_var
-          then: var-qm.mount
+          then:
+            mpp-eval: "_Lazy(lambda: f'var-{qm_name()}.mount')"
         - mpp-if: use_static_ip
           then: main-nmstate.service
         - mpp-if: use_tuned_realtime
@@ -733,7 +716,7 @@ mpp-vars:
             disabled_services:
               mpp-eval: image_disabled_services
             enabled_services:
-              mpp-eval: image_enabled_services
+              mpp-eval: "_Lazy(lambda: _materialize(image_enabled_services))"
             masked_services:
               mpp-eval: image_masked_services
             masked_generators:
@@ -763,15 +746,19 @@ mpp-vars:
             type: org.osbuild.mkdir
             options:
               paths:
-                - path: /usr/lib/qm/rootfs
+                - path:
+                    mpp-eval: "_Lazy(lambda: f'/usr/lib/{qm_name()}/rootfs')"
                   parents: true
                   exist_ok: true
-                - path: /etc/qm/
+                - path:
+                    mpp-eval: "_Lazy(lambda: f'/etc/{qm_name()}/')"
                   parents: true
                   exist_ok: true
-                - path: /var/qm/
+                - path:
+                    mpp-eval: "_Lazy(lambda: f'/var/{qm_name()}/')"
                   parents: true
-                - path: /var/qm/tmp
+                - path:
+                    mpp-eval: "_Lazy(lambda: f'/var/{qm_name()}/tmp')"
                   parents: true
                   exist_ok: true
         - mpp-if: use_qm
@@ -786,11 +773,14 @@ mpp-vars:
             options:
               paths:
                 - from: input://tree/
-                  to: tree:///usr/lib/qm/rootfs/
+                  to:
+                    mpp-eval: "_Lazy(lambda: f'tree:///usr/lib/{qm_name()}/rootfs/')"
                 - from: input://tree/etc/
-                  to: tree:///etc/qm/
+                  to:
+                    mpp-eval: "_Lazy(lambda: f'tree:///etc/{qm_name()}/')"
                 - from: input://tree/var/
-                  to: tree:///var/qm/
+                  to:
+                    mpp-eval: "_Lazy(lambda: f'tree:///var/{qm_name()}/')"
         - mpp-if: use_qm and qm_use_userns
           then:
             type: org.osbuild-auto.qm.userns
@@ -799,15 +789,21 @@ mpp-vars:
             type: org.osbuild.idmap
             options:
               items:
-                /usr/lib/qm/rootfs:
-                  user: qm_root
-                  group: qm_root
-                /etc/qm:
-                  user: qm_root
-                  group: qm_root
-                /var/qm:
-                  user: qm_root
-                  group: qm_root
+                mpp-eval: |
+                  _Lazy(lambda: {
+                    f'/usr/lib/{qm_name()}/rootfs': {
+                      'user': f'{qm_name()}_root',
+                      'group': f'{qm_name()}_root',
+                    },
+                    f'/etc/{qm_name()}': {
+                      'user': f'{qm_name()}_root',
+                      'group': f'{qm_name()}_root',
+                    },
+                    f'/var/{qm_name()}': {
+                      'user': f'{qm_name()}_root',
+                      'group': f'{qm_name()}_root',
+                    },
+                  })
         - mpp-if: "denylist_modules or allowlist_modules != None"
           then:
             type: org.osbuild-auto.kernel.remove-modules
@@ -968,30 +964,29 @@ mpp-vars:
           exist_ok: true
         - mpp-if: use_qm
           then:
-            path: /usr/share/containers/systemd/qm.container.d
+            path:
+              mpp-eval: "_Lazy(lambda: f'/usr/lib/systemd/system/{qm_name()}.service.d')"
             parents: true
             exist_ok: true
         - mpp-if: use_qm
           then:
-            path: /usr/lib/systemd/system/qm.service.d
+            path:
+              mpp-eval: "_Lazy(lambda: f'/usr/share/{qm_name()}/qmc.conf.d')"
             parents: true
             exist_ok: true
         - mpp-if: use_qm
           then:
-            path: /usr/share/qm/qmc.conf.d
-            parents: true
-            exist_ok: true
-        - mpp-if: use_qm
-          then:
-            path: /etc/qm/systemd/system.conf.d
+            path:
+              mpp-eval: "_Lazy(lambda: f'/etc/{qm_name()}/systemd/system.conf.d')"
             parents: true
             exist_ok: true
         - mpp-if: use_qm and qm_wayland_enable
           then:
-            path: /etc/qm/containers/systemd/wayland-compositor.container.d
+            path:
+              mpp-eval: "_Lazy(lambda: f'/etc/{qm_name()}/containers/systemd/wayland-compositor.container.d')"
             parents: true
             exist_ok: true
-        - mpp-if: _boot_check_requested
+        - mpp-if: use_boot_check
           then:
             path: /usr/lib/systemd/system/auto-boot-check.service.d
             parents: true
@@ -1089,7 +1084,8 @@ mpp-vars:
         - mpp-if: use_qm and qm_wayland_enable
           then:
             from: input://extra-tree/wayland-compositor.conf
-            to: tree:///etc/qm/containers/systemd/wayland-compositor.container.d/10-wayland-image.conf
+            to:
+              mpp-eval: "_Lazy(lambda: f'tree:///etc/{qm_name()}/containers/systemd/wayland-compositor.container.d/10-wayland-image.conf')"
         - mpp-if: use_ostree
           then:
             from: input://extra-tree/ostree_prepare_root.conf
@@ -1108,7 +1104,7 @@ mpp-vars:
           to: tree:///etc/subuid
         - from: input://extra-tree/subgid
           to: tree:///etc/subgid
-        - mpp-if: _boot_check_requested
+        - mpp-if: use_boot_check
           then:
             from: input://extra-tree/bootcheck.conf
             to: tree:///usr/lib/systemd/system/auto-boot-check.service.d/10-automotive.conf
@@ -1136,11 +1132,13 @@ mpp-vars:
         - mpp-if: _qm_use_separate_var
           then:
             from: input://extra-tree/var-qm.mount
-            to: tree:////usr/lib/systemd/system/var-qm.mount
+            to:
+              mpp-eval: "_Lazy(lambda: f'tree:////usr/lib/systemd/system/var-{qm_name()}.mount')"
         - mpp-if: use_qm
           then:
             from: input://extra-tree/qm-var-tmpfiles.service
-            to: tree:///usr/lib/systemd/system/qm-var-tmpfiles.service
+            to:
+              mpp-eval: "_Lazy(lambda: f'tree:///usr/lib/systemd/system/{qm_name()}-var-tmpfiles.service')"
         - mpp-if: use_ostree or use_bootc_composefs
           then:
             from: input://extra-tree/random-seed.dropin
@@ -1202,28 +1200,18 @@ mpp-vars:
             } for service in image_services_skipped_on_container
           ]
 
-  # The image modes select one of these lists after resolving the QM package.
-  extra_tree_content_qm1:
+  extra_tree_content_qm:
     - from: input://extra-tree/qm-automotive.conf
-      to: tree:///usr/share/containers/systemd/qm.container.d/10-automotive.conf
-    - mpp-if: qm_wayland_enable
-      then:
-        from: input://extra-tree/wayland-extra-devices.conf
-        to: tree:///usr/share/containers/systemd/qm.container.d/20-wayland-extra-devices.conf
-    - mpp-if: _boot_check_requested and len(_boot_check_qm_digest) > 0
-      then:
-        from: input://extra-tree/qm.bootcheck
-        to: tree:///usr/lib/boot-check.d/qm.conf
-
-  extra_tree_content_qm2:
-    - from: input://extra-tree/qm-automotive.conf
-      to: tree:///usr/lib/systemd/system/qm.service.d/10-automotive.conf
+      to:
+        mpp-eval: "_Lazy(lambda: f'tree:///usr/lib/systemd/system/{qm_name()}.service.d/10-automotive.conf')"
     - from: input://extra-tree/qm-container.conf
-      to: tree:///usr/share/qm/qmc.conf.d/10-automotive.conf
+      to:
+        mpp-eval: "_Lazy(lambda: f'tree:///usr/share/{qm_name()}/qmc.conf.d/10-automotive.conf')"
     - mpp-if: qm_wayland_enable
       then:
         from: input://extra-tree/wayland-extra-devices.conf
-        to: tree:///usr/share/qm/qmc.conf.d/20-wayland-extra-devices.conf
+        to:
+          mpp-eval: "_Lazy(lambda: f'tree:///usr/share/{qm_name()}/qmc.conf.d/20-wayland-extra-devices.conf')"
 
   build_rpms:
     mpp-join:
@@ -1310,7 +1298,7 @@ mpp-vars:
           then: tuned-profiles-realtime
         - mpp-if: use_static_ip
           then: nmstate
-        - mpp-if: _boot_check_requested
+        - mpp-if: use_boot_check
           then: auto-boot-check
         - mpp-if: not use_static_ip
           then: NetworkManager

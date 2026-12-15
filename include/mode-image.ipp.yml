@@ -44,7 +44,7 @@ pipelines:
           - type: org.osbuild.mkdir
             options:
               paths:
-                mpp-eval: extra_tree_dirs
+                mpp-eval: _materialize(extra_tree_dirs)
           - type: org.osbuild.copy
             inputs:
               extra-tree:
@@ -60,13 +60,10 @@ pipelines:
             options:
               paths:
                 mpp-join:
-                  - mpp-eval: extra_tree_content
-                  - mpp-if: use_qm1()
+                  - mpp-eval: _materialize(extra_tree_content)
+                  - mpp-if: use_qm
                     then:
-                      mpp-eval: extra_tree_content_qm1
-                  - mpp-if: use_qm2()
-                    then:
-                      mpp-eval: extra_tree_content_qm2
+                      mpp-eval: _materialize(extra_tree_content_qm)
           - mpp-if: use_qm
             then:
               type: org.osbuild.copy
@@ -79,9 +76,11 @@ pipelines:
               options:
                 paths:
                   - from: input://extra-tree/qm-host-env-container.service
-                    to: tree:///usr/lib/systemd/system/qm-host-env-container.service
+                    to:
+                      mpp-format-string: tree:///usr/lib/systemd/system/{qm_name()}-host-env-container.service
                   - from: input://extra-tree/qm-host-env-container-rootless.service
-                    to: tree:///usr/lib/systemd/system/qm-host-env-container-rootless.service
+                    to:
+                      mpp-format-string: tree:///usr/lib/systemd/system/{qm_name()}-host-env-container-rootless.service
           - type: org.osbuild.users
             options:
               users:
@@ -124,9 +123,10 @@ pipelines:
           - type: org.osbuild.systemd
             options:
               enabled_services:
-                - mpp-if: use_qm2()
-                  then: qm.service
-                - mpp-if: use_boot_check()
+                - mpp-if: use_qm
+                  then:
+                    mpp-format-string: "{qm_name()}.service"
+                - mpp-if: use_boot_check
                   then: auto-boot-check.service
                 - mpp-if: use_ukiboot
                   then: ukiboot-set-success.service
@@ -135,10 +135,12 @@ pipelines:
                 - mpp-if: "containers_transient_store and 'podman' in rpms['rootfs']"
                   then: podman-clean-transient-at-shutdown.service
                 - mpp-if: use_qm
-                  then: qm-host-env-container.service
+                  then:
+                    mpp-format-string: "{qm_name()}-host-env-container.service"
                 - mpp-if: use_qm
-                  then: qm-host-env-container-rootless.service
-        - mpp-eval: image_extra_stages
+                  then:
+                    mpp-format-string: "{qm_name()}-host-env-container-rootless.service"
+        - mpp-eval: _materialize(image_extra_stages)
         # tmt's bootc plugin requires a DNF builder even when no packages need
         # installing. Answer its version probe without pulling in DNF.
         # TODO: Remove once https://github.com/teemtee/tmt/pull/5421 is available

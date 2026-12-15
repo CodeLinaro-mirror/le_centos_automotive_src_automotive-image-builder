@@ -14,7 +14,7 @@ TMPFILES_FIELD = re.compile(
 TMPFILES_ESCAPE = re.compile(
     r"\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[0-7]{3}|.)"
 )
-QM_VAR_TMPFILES = "usr/lib/qm/tmpfiles.d/var.conf"
+QM_VAR_TMPFILES = "usr/lib/{name}/tmpfiles.d/var.conf"
 
 
 def resolve_in_root(root, path, follow_final=True):
@@ -147,7 +147,7 @@ def tmpfiles_escape(value):
     return "".join(result)
 
 
-def split_qm_tmpfiles(entries):
+def split_qm_tmpfiles(entries, name="qm"):
     """Defer QM state until after mounting, retaining host paths and owners."""
     host = []
     qm = []
@@ -156,12 +156,12 @@ def split_qm_tmpfiles(entries):
             host.append(line)
             continue
         _, path = tmpfiles_fields(line)
-        if path.rstrip("/") == "/var/qm":
+        if path.rstrip("/") == f"/var/{name}":
             # First create the mountpoint in /var, then apply its ownership
             # and label to the filesystem mounted over it.
             host.append(line)
             qm.append(line)
-        elif path.startswith("/var/qm/"):
+        elif path.startswith(f"/var/{name}/"):
             qm.append(line)
         else:
             host.append(line)

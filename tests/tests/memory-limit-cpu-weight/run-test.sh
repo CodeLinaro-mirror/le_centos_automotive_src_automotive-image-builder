@@ -5,27 +5,27 @@ source "$(dirname ${BASH_SOURCE[0]})"/../../scripts/test-lib.sh
 TAR_FILE="out.tar"
 
 # Define expected config path and values
-RESOURCE_CONF_PATH_QM1="usr/share/containers/systemd/qm.container.d/10-automotive.conf"
-RESOURCE_CONF_PATH_QM2="usr/lib/systemd/system/qm.service.d/10-automotive.conf"
+RESOURCE_CONF_PATH_QM="usr/lib/systemd/system/qm.service.d/10-automotive.conf"
+RESOURCE_CONF_PATH_QMC="usr/lib/systemd/system/qmc.service.d/10-automotive.conf"
 EXPECTED_MEMORY_MAX="MemoryMax=100M"
 EXPECTED_MEMORY_HIGH="MemoryHigh=80M"
 EXPECTED_CPU_WEIGHT="CPUWeight=50"
 
 # Update cleanup function parameters on each test artifact change
-trap 'cleanup_path "$TAR_FILE" "$RESOURCE_CONF_PATH_QM1" "$RESOURCE_CONF_PATH_QM2"' 'EXIT'
+trap 'cleanup_path "$TAR_FILE" "$RESOURCE_CONF_PATH_QMC" "$RESOURCE_CONF_PATH_QM"' 'EXIT'
 
 echo_log "Starting build..."
 build --tar \
-    --extend-define "tar_paths=['usr/lib/systemd/system','usr/share/containers']" \
+    --extend-define "tar_paths=['usr/lib/systemd/system']" \
     memory-limit-cpu-weight.aib.yml \
     "$TAR_FILE"
 echo_log "Build completed, output: $TAR_FILE"
 
 echo_log "Extracting $TAR_FILE..."
-if tar tf "$TAR_FILE" "$RESOURCE_CONF_PATH_QM1" > /dev/null 2>&1; then
-    RESOURCE_CONF_PATH="$RESOURCE_CONF_PATH_QM1"
+if tar tf "$TAR_FILE" "$RESOURCE_CONF_PATH_QMC" > /dev/null 2>&1; then
+    RESOURCE_CONF_PATH="$RESOURCE_CONF_PATH_QMC"
 else
-    RESOURCE_CONF_PATH="$RESOURCE_CONF_PATH_QM2"
+    RESOURCE_CONF_PATH="$RESOURCE_CONF_PATH_QM"
 fi
 tar xvf "$TAR_FILE" "$RESOURCE_CONF_PATH" > /dev/null
 

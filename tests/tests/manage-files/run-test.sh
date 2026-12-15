@@ -8,13 +8,17 @@ TAR_FILE="out.tar"
 trap 'cleanup_path "$TAR_FILE" "etc" "usr" "error.txt" "error2.txt"' 'EXIT'
 
 echo_log "Starting build..."
+# Export either QM rootfs path, allowing the absent name during the rename.
 tar_paths="[\
+'--ignore-failed-read',\
 'etc/custom-files',\
 'etc/test-glob',\
 'etc/test-glob-preserve',\
 'etc/test-glob-preserve-log',\
 'usr/lib/qm/rootfs/etc/qm-custom',\
+'usr/lib/qmc/rootfs/etc/qm-custom',\
 'usr/lib/qm/rootfs/usr/sbin',\
+'usr/lib/qmc/rootfs/usr/sbin',\
 'usr/sbin',\
 'usr/share/containers/systemd'\
 ]"
@@ -26,12 +30,14 @@ echo_log "Build completed, output: $TAR_FILE"
 
 echo_log "Extracting $TAR_FILE..."
 tar xvf "$TAR_FILE"
+QM_ROOTFS="$(resolve_qm_rootfs_path)"
+assert_has_dir "$QM_ROOTFS"
 
 echo_log "Checking file contents..."
 assert_file_has_content etc/custom-files/file1.txt "name: add_files"
 assert_file_has_content etc/custom-files/file2.txt "This is the file content"
 assert_file_has_content etc/custom-files/file3.txt "Automotive Image Builder"
-assert_file_has_content usr/lib/qm/rootfs/etc/qm-custom/file4.txt "This is the qm file content"
+assert_file_has_content "$QM_ROOTFS/etc/qm-custom/file4.txt" "This is the qm file content"
 
 echo_log "Checking flattened glob files..."
 # Test that files were copied and flattened to /etc/test-glob
@@ -68,19 +74,19 @@ assert_file_has_owner etc/custom-files/file2.txt "0:0"
 
 echo_log "Checking permissions and ownership (QM)..."
 # file4.txt - custom permissions and ownership
-assert_file_has_permission usr/lib/qm/rootfs/etc/qm-custom/file4.txt "777"
-assert_file_has_owner usr/lib/qm/rootfs/etc/qm-custom/file4.txt "65534:65534"
+assert_file_has_permission "$QM_ROOTFS/etc/qm-custom/file4.txt" "777"
+assert_file_has_owner "$QM_ROOTFS/etc/qm-custom/file4.txt" "65534:65534"
 # file5.txt - default permissions and ownership
-assert_file_has_permission usr/lib/qm/rootfs/etc/qm-custom/file5.txt "644"
-assert_file_has_owner usr/lib/qm/rootfs/etc/qm-custom/file5.txt "0:0"
+assert_file_has_permission "$QM_ROOTFS/etc/qm-custom/file5.txt" "644"
+assert_file_has_owner "$QM_ROOTFS/etc/qm-custom/file5.txt" "0:0"
 
 echo_log "Checking symlinks (content)..."
 assert_symlink_target "etc/custom-files/link-absolute" "/etc/custom-files/file1.txt"
 assert_symlink_target "etc/custom-files/link-relative" "file2.txt"
 
 echo_log "Checking symlinks (QM)..."
-assert_symlink_target "usr/lib/qm/rootfs/etc/qm-custom/qm-link-absolute" "/etc/qm-custom/file4.txt"
-assert_symlink_target "usr/lib/qm/rootfs/etc/qm-custom/qm-link-relative" "file5.txt"
+assert_symlink_target "$QM_ROOTFS/etc/qm-custom/qm-link-absolute" "/etc/qm-custom/file4.txt"
+assert_symlink_target "$QM_ROOTFS/etc/qm-custom/qm-link-relative" "file5.txt"
 
 echo_pass "All file permissions, ownerships, and symlinks are correctly set."
 
@@ -88,7 +94,7 @@ echo_log "Checking removed files in content section..."
 assert_not_has_file "usr/sbin/crond"
 
 echo_log "Checking files in qm.content section..."
-assert_not_has_file "usr/lib/qm/rootfs/usr/sbin/cupsd"
+assert_not_has_file "$QM_ROOTFS/usr/sbin/cupsd"
 
 echo_pass "Files marked for removal are not present in the image."
 
