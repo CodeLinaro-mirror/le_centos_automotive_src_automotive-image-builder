@@ -53,6 +53,8 @@ def main():
                 root,
                 "--kernel-dir",
                 boot / kernel_version,
+                "--erofs-version",
+                "v1-only",
                 "--write-dumpfile-to",
                 boot / "pre-oci.dump",
             ],
