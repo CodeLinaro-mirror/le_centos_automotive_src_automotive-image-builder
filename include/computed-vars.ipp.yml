@@ -1306,8 +1306,6 @@ mpp-vars:
           then: qm
         - mpp-if: use_qm
           then: fuse-overlayfs # this is needed for nested containers when running bootc images as containers
-        - mpp-if: use_qm and qm_wayland_enable
-          then: qm-oci-hooks
         - mpp-if: system_boot_check
           then: sysboot
 
