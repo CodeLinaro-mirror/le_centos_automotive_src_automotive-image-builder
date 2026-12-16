@@ -10,7 +10,6 @@ import yaml
 from .utils import (
     get_osbuild_major_version,
 )
-from .ostree import OSTree
 from .execmode import ExecMode
 from .simple import ManifestLoader
 from . import log
@@ -133,8 +132,6 @@ def create_osbuild_manifest(args, tmpdir, out, runner, storage):
         "distro_name": args.distro,
         "image_mode": args.mode,
         "osbuild_major_version": get_osbuild_major_version(runner),
-        # This is a leftover for backwards compatibilty:
-        "image_type": "ostree" if args.mode == "image" else "regular",
         # Last-resort timestamp when SOURCE_DATE_EPOCH is unset and no RPM
         # buildtimes are available.
         "manifest_mtime": int(os.stat(args.manifest).st_mtime),
@@ -186,14 +183,6 @@ def create_osbuild_manifest(args, tmpdir, out, runner, storage):
         defines["root_password"] = args.root_password
 
     validate_policy_args(args, defines["target"])
-
-    if args.ostree_repo:
-        ostree = OSTree(args.ostree_repo, runner)
-        revs = {}
-        for ref in ostree.refs():
-            rev = ostree.rev_parse(ref)
-            revs[ref] = rev
-        defines["ostree_parent_refs"] = revs
 
     # Env vars aren't forwarded into the container, so pass SOURCE_DATE_EPOCH as a
     # define. Set before the user defines below so an explicit override still wins.
@@ -276,7 +265,6 @@ def create_osbuild_manifest(args, tmpdir, out, runner, storage):
         "target": defines.get("target"),
         "defines": user_defines,
         "local_repo": defines.get("local_repo"),
-        "ostree_parent_refs": defines.get("ostree_parent_refs"),
         "policy": args.policy.restrictions if args.policy else None,
     }
     if extra_repo_urls:
@@ -416,13 +404,7 @@ def add_bootc_archive_labels(path, dest, labels):
             continue
         for stage in pipeline.get("stages", []):
             stage_type = stage["type"]
-            if stage_type == "org.osbuild.ostree.encapsulate":
-                options = stage.setdefault("options", {})
-                existing = options.get("labels", [])
-                options["labels"] = [
-                    label for label in existing if label.split("=", 1)[0] not in labels
-                ] + [f"{key}={value}" for key, value in labels.items()]
-            elif stage_type == "org.osbuild.oci-archive":
+            if stage_type == "org.osbuild.oci-archive":
                 config = stage.setdefault("options", {}).setdefault("config", {})
                 config.setdefault("Labels", {}).update(labels)
             else:
@@ -431,9 +413,7 @@ def add_bootc_archive_labels(path, dest, labels):
                 json.dump(manifest, f, indent=2)
             return
 
-    raise exceptions.AIBException(
-        "No bootc-archive encapsulate or OCI archive stage in manifest"
-    )
+    raise exceptions.AIBException("No bootc OCI archive stage in manifest")
 
 
 class BuildETag:

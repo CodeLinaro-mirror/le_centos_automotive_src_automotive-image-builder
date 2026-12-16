@@ -3,11 +3,7 @@
 version: '2'
 mpp-vars:
   use_initrd:
-    mpp-eval: "'autoinit' if use_bootc_composefs else 'dracut-autoinit'"
-  extra_image_source_image: bootc-tree
-  extra_image_copy_image:
-    - from: input://extra-tree/lib/ostree-boot/efi/
-      to: mount://root/boot/efi/
+    mpp-eval: "'autoinit' if use_bootc else 'dracut-autoinit'"
   target_supported_arches:
     - aarch64
   grow_rootfs: true

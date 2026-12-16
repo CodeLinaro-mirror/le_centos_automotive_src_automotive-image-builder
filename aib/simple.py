@@ -612,7 +612,6 @@ class ManifestLoader:
         self.set_from("enable_oom_protection", image, "enable_oom_protection")
         self.set_from("enable_reclaim_protection", image, "enable_reclaim_protection")
         self.set_from("hostname", image, "hostname")
-        self.set_from("ostree_ref", image, "ostree_ref")
         self.set_from("use_composefs_signed", image, "sealed")
         self.set_from("disable_gettys", image, "disable_gettys")
         self.set_from("selinux_mode", image, "selinux_mode")

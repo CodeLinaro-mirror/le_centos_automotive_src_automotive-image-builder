@@ -14,8 +14,6 @@ Requires:       osbuild >= 193
 Requires:       osbuild-auto >= 0.2.0
 Requires:       osbuild-luks2
 Requires:       osbuild-lvm2
-Requires:       osbuild-ostree
-Requires:       ostree
 Requires:       python3-dnf
 Requires:       python3-jsonschema
 Requires:       python3-pyyaml

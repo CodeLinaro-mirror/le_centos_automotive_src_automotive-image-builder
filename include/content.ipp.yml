@@ -29,8 +29,7 @@ mpp-vars:
 
       [Install]
       RequiredBy=local-fs.target
-  # A line with /var is required for ostree-system-generator to not generate default var.mount. And because we masked
-  # systemd-fstab-generator, our custom var.mount should be used
+  # Record the separate /var filesystem; our custom var.mount handles mounting.
   fstab:
     mpp-format-string: |
       UUID={varfs_uuid} /var ext4 rw,seclabel,relatime 0 0
@@ -175,14 +174,6 @@ mpp-vars:
       # a kernel keyring for use within the container.
       #
       keyring = false
-  ostree_prepare_root_conf:
-    mpp-format-string: |
-      [sysroot]
-      readonly=true
-      [etc]
-      { "transient=true" if use_transient_etc else "" }
-      [composefs]
-      enabled={"maybe" if not use_ostree_composefs else "signed" if use_composefs_signed else "verity" }
   composefs_setup_root_conf:
     mpp-format-string: |
       [etc]
@@ -428,10 +419,10 @@ mpp-vars:
   # For now we're using the old bootupd location instead of _ukiboot_efi_dir
   _bootupd_efi_dir: /usr/lib/bootupd/updates
   _signing_efi_dir:
-    mpp-eval: "'/boot/efi' if use_bootc_composefs else _bootupd_efi_dir"
+    mpp-eval: "'/boot/efi' if use_bootc else _bootupd_efi_dir"
   # Native bootc currently looks up EFI files by os-release ID instead of vendor.
   _ukiboot_efi_vendors:
-    mpp-eval: "[uefi_vendor] + ([distro_release_id] if use_bootc_composefs and distro_release_id != uefi_vendor else [])"
+    mpp-eval: "[uefi_vendor] + ([distro_release_id] if use_bootc and distro_release_id != uefi_vendor else [])"
   _ukiboot_efi_files:
     - type: efi
       filename:
@@ -1090,20 +1081,7 @@ pipelines:
             - from:
                 mpp-format-string: input://inlinefile/{embedded['automotive-tmpfiles.conf']}
               to: tree:///automotive-tmpfiles.conf
-      - type: org.osbuild.copy
-        inputs:
-          inlinefile:
-            type: org.osbuild.files
-            origin: org.osbuild.source
-            mpp-embed:
-              id: ostree_prepare_root.conf
-              text: $ostree_prepare_root_conf
-        options:
-          paths:
-            - from:
-                mpp-format-string: input://inlinefile/{embedded['ostree_prepare_root.conf']}
-              to: tree:///ostree_prepare_root.conf
-      - mpp-if: use_bootc_composefs
+      - mpp-if: use_bootc
         then:
           type: org.osbuild.copy
           inputs:
