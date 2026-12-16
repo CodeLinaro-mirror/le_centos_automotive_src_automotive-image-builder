@@ -1214,6 +1214,7 @@ mpp-vars:
     - bootc
     - sudo # Temporary hack, needed for tmt, as it looks for bootc booted systems with "sudo bootc"
     - rpm
+    - bubblewrap
     - skopeo  # Needed for upgrading from an OCI remove image
     - mpp-if: use_bootc and use_ukiboot
       then: bootupd
